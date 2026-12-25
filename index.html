@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Grandmaster Atelier — Realistic 3D Chess</title>
+    <meta name="theme-color" content="#1a1f1e" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-B8-HAFVQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C3oXxJvR.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-container"></div>
+
+      <!-- Subtle vignette overlay for cinematic depth -->
+      <div class="vignette-overlay" aria-hidden="true"></div>
+
+      <!-- Top Floating Navigation Bar -->
+      <header class="hud-topbar glass-panel">
+        <div class="brand-group">
+          <div class="brand-emblem" aria-hidden="true">♔</div>
+          <div class="brand-text">
+            <h1>Grandmaster Atelier</h1>
+            <span class="brand-subtitle" id="theme-subtitle">Walnut &amp; Boxwood Staunton</span>
+          </div>
+        </div>
+
+        <div class="status-pill" id="turn-pill">
+          <span class="turn-dot white" id="turn-dot"></span>
+          <span id="status-text">White to Move</span>
+          <span class="ai-spinner hidden" id="ai-spinner" aria-label="Engine thinking"></span>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="icon-btn lichess-btn" id="btn-lichess" title="Connect to Lichess (L)">
+            <span class="lichess-dot" id="lichess-dot"></span>
+            <span>Lichess</span>
+          </button>
+          <button class="icon-btn" id="btn-new-game" title="New Game (N)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+            </svg>
+            <span>New</span>
+          </button>
+          <button class="icon-btn" id="btn-undo" title="Undo Move (Ctrl+Z)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M9 14L4 9l5-5" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Undo</span>
+          </button>
+          <button class="icon-btn" id="btn-hint" title="Show Best Move Hint (H)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Hint</span>
+          </button>
+          <button class="icon-btn" id="btn-flip" title="Flip Board (F)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Flip</span>
+          </button>
+          <button class="icon-btn icon-only" id="btn-sound" title="Toggle Audio (M)" aria-pressed="true">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M11 5L6 9H2v6h4l5 4V5z" stroke-linejoin="round" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke-linecap="round" />
+            </svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M11 5L6 9H2v6h4l5 4V5z" stroke-linejoin="round" />
+              <path d="M23 9l-6 6M17 9l6 6" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="btn-studio" title="Atelier Studio: Atmosphere, Museum &amp; Variants (S)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3z" stroke-linejoin="round" />
+              <path d="M19 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z" stroke-linejoin="round" />
+            </svg>
+            <span>Studio</span>
+          </button>
+          <button class="icon-btn icon-only" id="btn-voice-input" title="Voice Move Input (speak e.g. Knight F3)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button class="icon-btn icon-only" id="btn-snapshot" title="Save Studio Photo Snapshot (PNG)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" stroke-linejoin="round" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+          </button>
+          <button class="icon-btn icon-only" id="btn-zen" title="Zen Fullscreen Mode (Z)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button class="icon-btn icon-only" id="btn-toggle-drawer" title="Toggle Side Panel (Tab)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M15 4v16" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Bottom-Left Camera & Material Quick Dock -->
+      <aside class="hud-bottom-dock glass-panel">
+        <div class="dock-section">
+          <span class="dock-label">Camera</span>
+          <div class="segmented-group" id="camera-presets">
+            <button class="seg-btn active" data-cam="classic" title="Classic 3/4 View (1)">Classic</button>
+            <button class="seg-btn" data-cam="overhead" title="Tactical Overhead (2)">Top</button>
+            <button class="seg-btn" data-cam="dramatic" title="Cinematic Low Angle (3)">Cinema</button>
+            <button class="seg-btn" data-cam="side" title="Spectator Side View (4)">Side</button>
+          </div>
+        </div>
+        <div class="dock-divider"></div>
+        <div class="dock-section">
+          <span class="dock-label">Atelier</span>
+          <div class="theme-swatches" id="theme-swatches">
+            <button class="swatch-btn active" data-theme="walnut" title="Walnut &amp; Boxwood Staunton">
+              <span class="swatch-dot swatch-walnut"></span>
+              <span>Walnut</span>
+            </button>
+            <button class="swatch-btn" data-theme="emerald" title="Emerald &amp; Sage Tournament">
+              <span class="swatch-dot swatch-emerald"></span>
+              <span>Emerald</span>
+            </button>
+            <button class="swatch-btn" data-theme="obsidian" title="Midnight Obsidian &amp; Brass">
+              <span class="swatch-dot swatch-obsidian"></span>
+              <span>Obsidian</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Collapsible Right Inspector Drawer -->
+      <aside class="hud-drawer glass-panel" id="side-drawer">
+        <!-- Player Cards + Evaluation Bar -->
+        <div class="drawer-section players-section">
+          <div class="eval-bar-wrap" id="eval-bar-wrap" title="Positional Evaluation">
+            <div class="eval-bar-track">
+              <div class="eval-bar-white" id="eval-bar-white" style="width: 50%"></div>
+            </div>
+            <span class="eval-score" id="eval-score">0.0</span>
+          </div>
+
+          <div class="player-row" id="player-top">
+            <div class="player-badge black" id="top-badge">♚</div>
+            <div class="player-meta">
+              <div class="player-name" id="top-name">Atelier Engine (Club)</div>
+              <div class="captured-row" id="top-captured"></div>
+            </div>
+            <div class="player-clock" id="top-clock">10:00</div>
+          </div>
+
+          <div class="player-row active-turn" id="player-bottom">
+            <div class="player-badge white" id="bottom-badge">♔</div>
+            <div class="player-meta">
+              <div class="player-name" id="bottom-name">You (White)</div>
+              <div class="captured-row" id="bottom-captured"></div>
+            </div>
+            <div class="player-clock" id="bottom-clock">10:00</div>
+          </div>
+        </div>
+
+        <!-- Active Lichess Mode Bar -->
+        <div class="lichess-live-bar hidden" id="lichess-live-bar">
+          <div class="lichess-live-top">
+            <span class="lichess-live-badge" id="lichess-live-badge">LICHESS LIVE</span>
+            <a class="lichess-open-link" id="lichess-game-link" href="https://lichess.org" target="_blank" rel="noopener">Open ↗</a>
+          </div>
+          <div class="lichess-live-actions">
+            <button class="text-btn hidden" id="btn-lichess-takeback" title="Offer or accept takeback">Takeback</button>
+            <button class="text-btn hidden" id="btn-lichess-draw" title="Offer or accept draw">Draw</button>
+            <button class="text-btn danger hidden" id="btn-lichess-resign" title="Resign or abort game">Resign</button>
+            <button class="text-btn hidden" id="btn-lichess-rematch" title="Rematch opponent">Rematch</button>
+            <button class="text-btn hidden" id="btn-lichess-chat-toggle" title="Toggle game chat">Chat</button>
+            <button class="text-btn hidden" id="btn-lichess-retry" title="Reload puzzle">Retry</button>
+            <button class="text-btn hidden" id="btn-lichess-next-puzzle" title="Load next puzzle">Next Puzzle</button>
+            <button class="text-btn" id="btn-lichess-exit" title="Return to local board">Exit</button>
+          </div>
+          <div class="lichess-chat-box hidden" id="lichess-chat-box">
+            <div class="lichess-chat-log" id="lichess-chat-log"></div>
+            <div class="lichess-chat-input-row">
+              <input type="text" id="input-lichess-chat" class="glass-input compact-input" placeholder="Send message…" maxlength="140" />
+              <button class="text-btn" id="btn-lichess-chat-send">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Opening Name Banner -->
+        <div class="opening-banner" id="opening-banner">Starting Position</div>
+
+        <!-- Museum / Active Variant Bar -->
+        <div class="museum-bar hidden" id="museum-bar">
+          <div class="museum-bar-top">
+            <span class="museum-badge" id="museum-badge">MUSEUM</span>
+            <span class="museum-bar-title" id="museum-bar-title">The Opera Game</span>
+          </div>
+          <div class="museum-bar-actions">
+            <button class="text-btn hidden" id="btn-museum-autoplay">Auto-Play</button>
+            <button class="text-btn hidden" id="btn-museum-playfrom">Play From Here</button>
+            <button class="text-btn" id="btn-museum-exit">Exit</button>
+          </div>
+        </div>
+
+        <!-- Masters Opening Explorer -->
+        <div class="explorer-box hidden" id="explorer-box">
+          <div class="explorer-header">
+            <span>Masters Explorer</span>
+            <span class="explorer-total" id="explorer-total"></span>
+          </div>
+          <div class="explorer-moves" id="explorer-moves"></div>
+        </div>
+
+        <!-- Move History -->
+        <div class="drawer-section moves-section">
+          <div class="section-header">
+            <span>Move Notation</span>
+            <div class="mini-actions">
+              <button class="text-btn" id="btn-analyze-game" title="Analyze game accuracy & blunders">Analyze</button>
+              <button class="text-btn" id="btn-copy-pgn" title="Copy PGN to clipboard">PGN</button>
+              <button class="text-btn" id="btn-copy-fen" title="Copy FEN to clipboard">FEN</button>
+            </div>
+          </div>
+          <div class="review-summary hidden" id="review-summary">
+            <div class="review-acc-row">
+              <span class="acc-chip white">W <strong id="review-acc-white">--</strong>%</span>
+              <span class="acc-chip black">B <strong id="review-acc-black">--</strong>%</span>
+            </div>
+            <svg id="review-chart" viewBox="0 0 260 44" preserveAspectRatio="none" title="Click chart to jump to any move"></svg>
+          </div>
+          <div class="replay-banner hidden" id="replay-banner">
+            <span id="replay-banner-text">Viewing Move 1</span>
+            <button class="text-btn" id="btn-replay-banner-live">Live</button>
+          </div>
+          <div class="moves-list" id="moves-list">
+            <div class="moves-empty">Make a move to begin the match. Drag or click any piece.</div>
+          </div>
+          <div class="replay-bar" id="replay-bar">
+            <button class="replay-btn" id="btn-replay-start" title="Start of game (Home)" disabled>⏮</button>
+            <button class="replay-btn" id="btn-replay-prev" title="Previous move (←)" disabled>◀</button>
+            <button class="replay-btn" id="btn-replay-next" title="Next move (→)" disabled>▶</button>
+            <button class="replay-btn" id="btn-replay-live" title="Jump to live position (End)" disabled>Live ⏭</button>
+          </div>
+        </div>
+
+        <!-- Match Settings -->
+        <div class="drawer-section settings-section">
+          <div class="section-header">
+            <span>Match Setup</span>
+          </div>
+          <div class="setting-row">
+            <label for="select-mode">Mode</label>
+            <select id="select-mode" class="glass-select">
+              <option value="ai-white" selected>vs Engine (Play White)</option>
+              <option value="ai-black">vs Engine (Play Black)</option>
+              <option value="pvp">Pass &amp; Play (2 Players)</option>
+              <option value="ai-vs-ai">Engine vs Engine</option>
+            </select>
+          </div>
+          <div class="setting-row" id="row-difficulty">
+            <label for="select-difficulty">Strength</label>
+            <select id="select-difficulty" class="glass-select">
+              <option value="casual">Casual (~1100)</option>
+              <option value="club" selected>Club (~1500)</option>
+              <option value="master">Master (~1900)</option>
+              <option value="grandmaster">Grandmaster (~2200)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label for="select-time">Clock</label>
+            <select id="select-time" class="glass-select">
+              <option value="0">Untimed (Zen)</option>
+              <option value="300">5 min Blitz</option>
+              <option value="600" selected>10 min Rapid</option>
+              <option value="900">15+10 Classical</option>
+            </select>
+          </div>
+          <div class="setting-row toggle-row">
+            <label for="toggle-autoflip">Auto-flip in 2P</label>
+            <input type="checkbox" id="toggle-autoflip" class="glass-toggle" />
+          </div>
+          <div class="setting-row toggle-row">
+            <label for="toggle-coords">Board Coordinates</label>
+            <input type="checkbox" id="toggle-coords" class="glass-toggle" checked />
+          </div>
+          <div class="setting-row toggle-row">
+            <label for="toggle-eval">Evaluation Bar</label>
+            <input type="checkbox" id="toggle-eval" class="glass-toggle" checked />
+          </div>
+          <div class="setting-row toggle-row">
+            <label for="toggle-explorer">Masters Explorer</label>
+            <input type="checkbox" id="toggle-explorer" class="glass-toggle" checked />
+          </div>
+          <div class="setting-row toggle-row">
+            <label for="toggle-threats">Threat Vision</label>
+            <input type="checkbox" id="toggle-threats" class="glass-toggle" />
+          </div>
+          <div class="setting-row">
+            <label for="range-light-angle">Light Angle</label>
+            <input type="range" id="range-light-angle" class="glass-range" min="-180" max="180" value="-10" />
+          </div>
+          <div class="setting-row">
+            <label for="range-light-warmth">Light Warmth</label>
+            <input type="range" id="range-light-warmth" class="glass-range" min="0" max="100" value="75" />
+          </div>
+        </div>
+      </aside>
+
+      <!-- Promotion Modal -->
+      <div class="modal-backdrop hidden" id="promotion-modal" role="dialog" aria-modal="true" aria-label="Choose Promotion Piece">
+        <div class="promotion-card glass-panel">
+          <h3>Promote Pawn</h3>
+          <p>Select your new piece</p>
+          <div class="promotion-choices" id="promotion-choices">
+            <button class="promo-btn" data-piece="q">
+              <span class="promo-glyph">♕</span>
+              <span>Queen</span>
+            </button>
+            <button class="promo-btn" data-piece="r">
+              <span class="promo-glyph">♖</span>
+              <span>Rook</span>
+            </button>
+            <button class="promo-btn" data-piece="b">
+              <span class="promo-glyph">♗</span>
+              <span>Bishop</span>
+            </button>
+            <button class="promo-btn" data-piece="n">
+              <span class="promo-glyph">♘</span>
+              <span>Knight</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Modal -->
+      <div class="modal-backdrop hidden" id="gameover-modal" role="dialog" aria-modal="true">
+        <div class="gameover-card glass-panel">
+          <div class="gameover-crown" id="gameover-crown">♔</div>
+          <h2 id="gameover-title">Checkmate</h2>
+          <p id="gameover-subtitle">White wins the match</p>
+          <div class="gameover-stats" id="gameover-stats"></div>
+          <div class="gameover-actions">
+            <button class="secondary-btn" id="btn-gameover-review">Analyze</button>
+            <button class="primary-btn" id="btn-rematch">Play Again</button>
+            <button class="secondary-btn" id="btn-inspect-board">Inspect</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lichess Hub Modal -->
+      <div class="modal-backdrop hidden" id="lichess-modal" role="dialog" aria-modal="true" aria-label="Lichess Hub">
+        <div class="lichess-card glass-panel">
+          <div class="lichess-card-header">
+            <div>
+              <h3>Lichess Hub</h3>
+              <p class="lichess-subtitle">Play live games, watch top GM broadcasts, or solve puzzles in 3D</p>
+            </div>
+            <button class="icon-btn icon-only" id="btn-close-lichess" title="Close (Esc)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="lichess-section-label">Instant Modes · No Account Needed</div>
+          <div class="lichess-quick-grid">
+            <div class="lichess-quick-card">
+              <button class="lichess-quick-btn" id="btn-lichess-tv">
+                <span class="lq-icon">📺</span>
+                <span class="lq-title">Watch Lichess TV</span>
+                <span class="lq-desc">Live top-rated games streamed in 3D</span>
+              </button>
+              <select id="sel-lichess-tv-channel" class="glass-select tv-channel-sel" aria-label="TV Channel">
+                <option value="top" selected>Top Rated</option>
+                <option value="bullet">Bullet</option>
+                <option value="blitz">Blitz</option>
+                <option value="rapid">Rapid</option>
+                <option value="classical">Classical</option>
+                <option value="ultraBullet">UltraBullet</option>
+              </select>
+            </div>
+            <button class="lichess-quick-btn" id="btn-lichess-puzzle">
+              <span class="lq-icon">🧩</span>
+              <span class="lq-title">Daily Puzzle</span>
+              <span class="lq-desc">Solve today's official tactical puzzle</span>
+            </button>
+          </div>
+
+          <div class="lichess-divider"></div>
+
+          <div class="lichess-section-label">Play Live Games on Lichess · Board API</div>
+
+          <!-- Disconnected Token View -->
+          <div id="lichess-auth-disconnected" class="lichess-auth-box">
+            <p class="lichess-help">
+              Connect with a free Personal API Token to play <strong>Rapid/Classical</strong> matches, challenge friends, or face Lichess Stockfish (Levels 1–8) directly on this 3D board.
+            </p>
+            <div class="lichess-token-row">
+              <input
+                type="password"
+                id="input-lichess-token"
+                class="glass-input"
+                placeholder="Paste lip_... API token"
+                autocomplete="off"
+              />
+              <button class="primary-btn compact" id="btn-lichess-connect">Connect</button>
+            </div>
+            <div class="lichess-auth-error hidden" id="lichess-auth-error"></div>
+            <a
+              id="link-create-token"
+              class="lichess-token-link"
+              href="https://lichess.org/account/oauth/token/create?scopes[]=board:play&amp;scopes[]=challenge:write&amp;description=Grandmaster+Atelier+3D+Chess"
+              target="_blank"
+              rel="noopener"
+            >
+              Create Free Token on Lichess ↗
+            </a>
+          </div>
+
+          <!-- Connected Account View -->
+          <div id="lichess-auth-connected" class="lichess-connected-box hidden">
+            <div class="lichess-account-row">
+              <div class="lichess-account-meta">
+                <span class="lichess-dot connected"></span>
+                <strong id="lichess-username">Player</strong>
+                <span class="lichess-rating" id="lichess-rating"></span>
+              </div>
+              <button class="text-btn danger" id="btn-lichess-disconnect">Disconnect</button>
+            </div>
+
+            <div class="lichess-subsection">
+              <div class="section-header">
+                <span>Active Games</span>
+                <button class="text-btn" id="btn-lichess-refresh-games">Refresh</button>
+              </div>
+              <div class="lichess-ongoing-list" id="lichess-ongoing-list">
+                <div class="moves-empty">No active games right now.</div>
+              </div>
+            </div>
+
+            <div class="lichess-subsection">
+              <div class="lichess-controls-grid">
+                <div class="lichess-field">
+                  <label for="sel-lichess-time">Time Control</label>
+                  <select id="sel-lichess-time" class="glass-select">
+                    <option value="10+0" selected>10+0 Rapid</option>
+                    <option value="10+5">10+5 Rapid</option>
+                    <option value="15+10">15+10 Rapid</option>
+                    <option value="5+3">5+3 Blitz (AI/Friend)</option>
+                  </select>
+                </div>
+                <div class="lichess-field">
+                  <label for="sel-lichess-color">Color</label>
+                  <select id="sel-lichess-color" class="glass-select">
+                    <option value="random" selected>Random</option>
+                    <option value="white">White</option>
+                    <option value="black">Black</option>
+                  </select>
+                </div>
+                <div class="lichess-field">
+                  <label for="sel-lichess-ai-level">Lichess Stockfish</label>
+                  <select id="sel-lichess-ai-level" class="glass-select">
+                    <option value="1">Level 1 (~800)</option>
+                    <option value="2">Level 2 (~1100)</option>
+                    <option value="3">Level 3 (~1400)</option>
+                    <option value="4" selected>Level 4 (~1700)</option>
+                    <option value="5">Level 5 (~2000)</option>
+                    <option value="6">Level 6 (~2300)</option>
+                    <option value="7">Level 7 (~2600)</option>
+                    <option value="8">Level 8 (~3000)</option>
+                  </select>
+                </div>
+                <div class="lichess-field lichess-rated-field">
+                  <label for="chk-lichess-rated">Rated Match</label>
+                  <input type="checkbox" id="chk-lichess-rated" class="glass-toggle" />
+                </div>
+              </div>
+
+              <div class="lichess-action-pair">
+                <button class="secondary-btn" id="btn-lichess-play-ai">Play Lichess AI</button>
+                <button class="primary-btn" id="btn-lichess-seek">Seek Rapid Match</button>
+              </div>
+
+              <div class="lichess-friend-row">
+                <input
+                  type="text"
+                  id="input-lichess-friend"
+                  class="glass-input"
+                  placeholder="Challenge friend username…"
+                  autocomplete="off"
+                />
+                <button class="secondary-btn compact" id="btn-lichess-challenge">Challenge</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Incoming Lichess Challenge Banner -->
+      <div class="challenge-card glass-panel hidden" id="challenge-card">
+        <div class="challenge-meta-wrap">
+          <div class="challenge-title" id="challenge-title">Incoming Challenge</div>
+          <div class="challenge-meta" id="challenge-meta"></div>
+        </div>
+        <div class="challenge-actions">
+          <button class="primary-btn compact" id="btn-challenge-accept">Accept</button>
+          <button class="secondary-btn compact" id="btn-challenge-decline">Decline</button>
+        </div>
+      </div>
+
+      <!-- Zen Mode Exit Pill -->
+      <div class="zen-exit-bar glass-panel hidden" id="zen-exit-bar">
+        <span>Zen Mode</span>
+        <button class="text-btn" id="btn-zen-exit">Exit (Z)</button>
+      </div>
+
+      <!-- 3D Coordinate Speed Trainer HUD -->
+      <div class="coord-hud glass-panel hidden" id="coord-hud">
+        <div class="coord-hud-stat">
+          <span class="coord-lbl">Find Square</span>
+          <strong class="coord-target" id="coord-target">e4</strong>
+        </div>
+        <div class="coord-hud-stat">
+          <span class="coord-lbl">Score</span>
+          <strong id="coord-score">0</strong>
+        </div>
+        <div class="coord-hud-stat">
+          <span class="coord-lbl">Time</span>
+          <strong id="coord-timer">30s</strong>
+        </div>
+        <button class="secondary-btn compact" id="btn-coord-stop">Stop</button>
+      </div>
+
+      <!-- Move Confirmation Bar (Misclick Protection) -->
+      <div class="confirm-move-bar glass-panel hidden" id="confirm-move-bar">
+        <span id="confirm-move-text">Confirm move: e2 → e4?</span>
+        <div class="confirm-move-actions">
+          <button class="primary-btn compact" id="btn-confirm-move">Confirm</button>
+          <button class="secondary-btn compact" id="btn-cancel-move">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Atelier Studio 3-Tab Modal -->
+      <div class="modal-backdrop hidden" id="studio-modal" role="dialog" aria-modal="true" aria-label="Atelier Studio">
+        <div class="studio-card glass-panel">
+          <div class="lichess-card-header">
+            <div>
+              <h3>Atelier Studio</h3>
+              <p class="lichess-subtitle">Atmosphere, soundscapes, classic museum games, training drills &amp; variants</p>
+            </div>
+            <button class="icon-btn icon-only" id="btn-close-studio" title="Close (Esc)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="studio-tabs" role="tablist">
+            <button class="studio-tab active" data-studio-tab="atmosphere" role="tab">Atmosphere</button>
+            <button class="studio-tab" data-studio-tab="training" role="tab">Training &amp; Museum</button>
+            <button class="studio-tab" data-studio-tab="variants" role="tab">Variants &amp; Odds</button>
+          </div>
+
+          <!-- Tab 1: Atmosphere & Tactile Features -->
+          <div class="studio-tab-panel" id="studio-tab-atmosphere">
+            <div class="studio-block">
+              <div class="lichess-section-label">Time-of-Day Mood</div>
+              <div class="mood-pills">
+                <button class="pill-btn mood-btn" data-mood="morning">☀ Morning</button>
+                <button class="pill-btn mood-btn active" data-mood="golden">🌅 Golden Hour</button>
+                <button class="pill-btn mood-btn" data-mood="candlelight">🕯 Candlelight</button>
+              </div>
+            </div>
+
+            <div class="studio-block">
+              <div class="lichess-section-label">Ambient Soundscape</div>
+              <div class="mood-pills">
+                <button class="pill-btn ambience-btn active" data-ambience="off">Off</button>
+                <button class="pill-btn ambience-btn" data-ambience="rain">🌧 Rain</button>
+                <button class="pill-btn ambience-btn" data-ambience="fireplace">🔥 Fireplace</button>
+                <button class="pill-btn ambience-btn" data-ambience="study">🕰 Quiet Study</button>
+              </div>
+            </div>
+
+            <div class="studio-block studio-toggles">
+              <div class="setting-row toggle-row">
+                <label for="toggle-cinematic">Cinematic Highlight Pulse (Mate / Promo / Q Capture)</label>
+                <input type="checkbox" id="toggle-cinematic" class="glass-toggle" checked />
+              </div>
+              <div class="setting-row toggle-row">
+                <label for="toggle-confirm-move">Move Confirmation (Misclick Protection)</label>
+                <input type="checkbox" id="toggle-confirm-move" class="glass-toggle" />
+              </div>
+              <div class="setting-row toggle-row">
+                <label for="toggle-voice-announce">Voice Move Announcer (Text-to-Speech)</label>
+                <input type="checkbox" id="toggle-voice-announce" class="glass-toggle" />
+              </div>
+            </div>
+
+            <div class="studio-block">
+              <div class="lichess-section-label">Quick Actions</div>
+              <div class="studio-action-row">
+                <button class="secondary-btn compact" id="btn-studio-snapshot">📸 Save PNG Snapshot</button>
+                <button class="secondary-btn compact" id="btn-studio-zen">🧘 Zen Fullscreen</button>
+                <button class="secondary-btn compact" id="btn-studio-voice-input">🎙 Voice Move</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Training & Museum -->
+          <div class="studio-tab-panel hidden" id="studio-tab-training">
+            <div class="studio-block">
+              <div class="lichess-section-label">Famous Games Museum</div>
+              <div class="studio-grid" id="museum-games-list"></div>
+            </div>
+
+            <div class="studio-block">
+              <div class="lichess-section-label">Endgame Practice Drills</div>
+              <div class="studio-grid" id="endgame-drills-list"></div>
+            </div>
+
+            <div class="studio-block coord-launch-row">
+              <div>
+                <div class="studio-item-title">3D Coordinate Speed Trainer</div>
+                <div class="studio-item-sub">30-second reflex drill · hides rail coordinates · best: <span id="coord-best-score">0</span></div>
+              </div>
+              <button class="primary-btn compact" id="btn-start-coords-trainer">Start Drill</button>
+            </div>
+
+            <div class="studio-block">
+              <div class="lichess-section-label">Import PGN or FEN</div>
+              <textarea
+                id="input-pgn-fen"
+                class="glass-textarea"
+                rows="3"
+                placeholder="Paste a FEN string or PGN moves (e.g. 1. e4 e5 2. Nf3 Nc6 ...)"
+              ></textarea>
+              <div class="studio-action-row" style="margin-top: 8px">
+                <button class="primary-btn compact" id="btn-import-position">Load Position / Game</button>
+                <button class="secondary-btn compact" id="btn-import-clear">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Variants & Odds -->
+          <div class="studio-tab-panel hidden" id="studio-tab-variants">
+            <div class="studio-block">
+              <div class="section-header" style="margin-bottom: 8px">
+                <span>Chess Variants</span>
+                <span class="variant-active-badge" id="active-variant-badge">Standard</span>
+              </div>
+              <div class="studio-grid">
+                <button class="studio-item-card" id="btn-var-standard">
+                  <div class="studio-item-title">♔ Standard Chess</div>
+                  <div class="studio-item-sub">Classic FIDE rules and starting formation.</div>
+                </button>
+                <button class="studio-item-card" id="btn-var-chess960">
+                  <div class="studio-item-title">🎲 Chess960 (Fischer Random)</div>
+                  <div class="studio-item-sub">Randomized back rank with opposite bishops and R-K-R layout.</div>
+                </button>
+                <button class="studio-item-card" id="btn-var-koth">
+                  <div class="studio-item-title">⛰ King of the Hill</div>
+                  <div class="studio-item-sub">Golden d4/e4/d5/e5 crown squares — march your King to the center to win instantly!</div>
+                </button>
+              </div>
+            </div>
+
+            <div class="studio-block">
+              <div class="lichess-section-label">Material Odds / Handicap Match</div>
+              <p class="lichess-help">Start with an intentional material advantage or handicap against the engine.</p>
+              <div class="lichess-token-row">
+                <select id="select-odds" class="glass-select" style="flex: 1">
+                  <option value="none">Equal Material (No Odds)</option>
+                  <option value="give-n">Give Knight Odds (You play without b1/b8 Knight)</option>
+                  <option value="give-r">Give Rook Odds (You play without a1/a8 Rook)</option>
+                  <option value="give-q">Give Queen Odds (Master Challenge)</option>
+                  <option value="get-q">Receive Queen Odds (Engine plays without Queen)</option>
+                </select>
+                <button class="primary-btn compact" id="btn-start-odds">Start Match</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Toast Notification -->
+      <div class="toast hidden" id="toast"></div>
+
+      <!-- Subtle Controls Hint (fades out after first move) -->
+      <div class="controls-hint" id="controls-hint">
+        Click or drag pieces · Right-drag to orbit · Shift+Right-drag for arrows · ←/→ to scrub
+      </div>
+    </div>
+  </body>
+</html>
